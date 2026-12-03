@@ -13,7 +13,7 @@ import httpx2
 import UnityPy
 from ark_fbs import Options as FBOptions
 from ark_fbs import Schema as FBSchema
-from tenacity import retry, stop_after_attempt
+from tenacity import retry, retry_if_exception, stop_after_attempt
 from UnityPy.classes import MonoBehaviour
 
 from torappu.config import Config
@@ -140,6 +140,13 @@ class AssetBundleClient:
         return info
 
     @retry(
+        retry=retry_if_exception(
+            lambda error: (
+                not isinstance(error, httpx2.HTTPStatusError)
+                or error.response.is_server_error
+                or error.response.status_code in (408, 429)
+            )
+        ),
         stop=stop_after_attempt(2),
         before_sleep=_log_retry("download_ab"),
     )

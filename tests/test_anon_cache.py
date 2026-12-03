@@ -151,6 +151,38 @@ class AnonCacheTests(unittest.TestCase):
             ],
         )
 
+    def test_bundle_download_only_retries_transient_http_errors(self):
+        async def download(status_code: int, dest: Path):
+            responses = iter([status_code, 200])
+
+            def respond(request: httpx2.Request) -> httpx2.Response:
+                self.requests.append(request.url.path)
+                return httpx2.Response(next(responses), content=b"test bundle")
+
+            client = AssetBundleClient("v1", self.config)
+            await client.aclose()
+            client.http_client = httpx2.AsyncClient(
+                transport=httpx2.MockTransport(respond)
+            )
+            try:
+                await client.download_ab("refs/object.f8d46f.ab", dest)
+            finally:
+                await client.aclose()
+
+        dest = self.config.storage_dir / "bundle.tmp"
+        with self.assertRaises(httpx2.HTTPStatusError) as error:
+            anyio.run(download, 404, dest)
+        self.assertEqual(error.exception.response.status_code, 404)
+        self.assertEqual(len(self.requests), 1)
+        self.assertFalse(dest.exists())
+
+        for status in (408, 429, 503):
+            with self.subTest(status=status):
+                self.requests.clear()
+                anyio.run(download, status, dest)
+                self.assertEqual(len(self.requests), 2)
+                self.assertEqual(dest.read_bytes(), b"test bundle")
+
 
 if __name__ == "__main__":
     unittest.main()
