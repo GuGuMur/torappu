@@ -28,7 +28,7 @@ class ExportClientTest(unittest.IsolatedAsyncioTestCase):
             client.aclose.assert_not_awaited()
             task.func.assert_awaited_once_with(client=client)
             other.func.assert_not_awaited()
-            await result.aclose()
+            await client.aclose()
 
     async def test_failed_export_and_completed_pipeline_close_clients(self):
         with (
