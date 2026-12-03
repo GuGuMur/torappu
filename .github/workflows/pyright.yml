@@ -13,7 +13,7 @@ jobs:
     name: Pyright Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup Python environment
         uses: ./.github/actions/setup-python
@@ -21,4 +21,6 @@ jobs:
       - run: echo "$PWD/.venv/bin" >> $GITHUB_PATH
 
       - name: Run Pyright
-        uses: jakebailey/pyright-action@v2
+        uses: jakebailey/pyright-action@v3
+        with:
+          version: 1.1.408 # https://github.com/microsoft/pyright/issues/11481

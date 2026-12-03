@@ -5,12 +5,12 @@ inputs:
   python-version:
     description: Python version
     required: false
-    default: "3.12"
+    default: "3.13"
 
 runs:
   using: "composite"
   steps:
-    - uses: astral-sh/setup-uv@v6
+    - uses: astral-sh/setup-uv@v10.0.1
       with:
           python-version: ${{ inputs.python-version }}
 
